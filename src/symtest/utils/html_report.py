@@ -57,10 +57,22 @@ h1 { font-size: 1.4em; }
               border-radius: 6px; padding: .6em 1em; margin: 1em 0; }
 .failed-nav a { color: var(--bad); }
 /* 工具栏 */
-.toolbar { display: flex; gap: .5em; margin: 1em 0; flex-wrap: wrap; }
+.toolbar { display: flex; gap: .5em; margin: 1em 0; flex-wrap: wrap;
+           align-items: flex-start; }
 .toolbar button { border: 1px solid var(--border); background: var(--bg);
                   border-radius: 6px; padding: .3em .9em; cursor: pointer; }
 .toolbar button:hover { background: #eaeef2; }
+.tag-filter { position: relative; }
+.tag-filter input { border: 1px solid var(--border); background: var(--bg);
+                    border-radius: 6px; padding: .3em .6em; width: 12em; }
+.tag-options { display: none; position: absolute; top: 100%; left: 0;
+               z-index: 10; min-width: 100%; max-height: 14em; overflow: auto;
+               background: #fff; border: 1px solid var(--border);
+               border-radius: 6px; margin-top: .15em; }
+.tag-options.open { display: block; }
+.tag-option { padding: .25em .7em; cursor: pointer; white-space: nowrap; }
+.tag-option:hover, .tag-option.selected { background: var(--bg); }
+.tag-option.empty { color: var(--muted); cursor: default; }
 /* 用例列表 */
 details.case { border: 1px solid var(--border); border-radius: 6px;
                margin: .4em 0; }
@@ -116,17 +128,73 @@ _JS = """
 function expandAll(open) {
   document.querySelectorAll('details.case').forEach(function (d) { d.open = open; });
 }
-function setFilter(mode) {
+var _statusFilter = 'all';
+var _tagFilter = '';
+function fuzzyMatch(query, text) {
+  query = String(query).toLowerCase();
+  text = String(text).toLowerCase();
+  var i = 0;
+  for (var j = 0; j < text.length && i < query.length; j++) {
+    if (text.charAt(j) === query.charAt(i)) i++;
+  }
+  return i === query.length;
+}
+function applyFilters() {
   document.querySelectorAll('details.case').forEach(function (d) {
     var s = d.getAttribute('data-status');
     var show = true;
-    if (mode === 'failed') {
+    if (_statusFilter === 'failed') {
       show = ['failed', 'timeout', 'xpassed'].indexOf(s) >= 0;
-    } else if (mode === 'passed') {
+    } else if (_statusFilter === 'passed') {
       show = (s === 'passed' || s === 'xfailed');
+    }
+    if (show && _tagFilter) {
+      var tags = [];
+      try { tags = JSON.parse(d.getAttribute('data-tags') || '[]'); }
+      catch (e) { tags = []; }
+      show = tags.some(function (t) { return fuzzyMatch(_tagFilter, t); });
     }
     d.style.display = show ? '' : 'none';
   });
+}
+function setFilter(mode) {
+  _statusFilter = mode;
+  applyFilters();
+}
+function filterTagOptions() {
+  var query = _tagFilter;
+  var visible = 0;
+  document.querySelectorAll('.tag-option[data-tag]').forEach(function (el) {
+    var match = fuzzyMatch(query, el.getAttribute('data-tag'));
+    el.style.display = match ? '' : 'none';
+    if (match) visible++;
+  });
+  var empty = document.querySelector('.tag-option.empty');
+  if (empty) empty.style.display = visible ? 'none' : '';
+}
+function setTagFilter(tag) {
+  _tagFilter = String(tag || '').trim();
+  var input = document.getElementById('tag-filter');
+  if (input && input.value !== tag) input.value = tag || '';
+  filterTagOptions();
+  applyFilters();
+}
+function onTagInput() {
+  var input = document.getElementById('tag-filter');
+  setTagFilter(input ? input.value : '');
+}
+function showTagOptions() {
+  filterTagOptions();
+  var box = document.getElementById('tag-options');
+  if (box) box.classList.add('open');
+}
+function hideTagOptions() {
+  var box = document.getElementById('tag-options');
+  if (box) box.classList.remove('open');
+}
+function pickTag(el) {
+  setTagFilter(el.getAttribute('data-tag') || '');
+  hideTagOptions();
 }
 """
 
@@ -412,7 +480,8 @@ def _render_case(detail: dict, idx: int, error_analysis_all: bool) -> str:
         f"</summary>"
     )
     return (
-        f'<details class="case {cls}" data-status="{_esc(status)}" id="case-{idx}">'
+        f'<details class="case {cls}" data-status="{_esc(status)}" '
+        f'data-tags="{_esc(json.dumps(tags, ensure_ascii=False))}" id="case-{idx}">'
         f"{summary}{_render_case_body(detail, error_analysis_all)}</details>"
     )
 
@@ -466,6 +535,25 @@ def generate_html_report(results: dict) -> str:
         for idx, d in enumerate(details)
     )
 
+    all_tags = sorted({t for d in details for t in (d.get("tags") or [])})
+    tag_filter = ""
+    if all_tags:
+        options = "".join(
+            f'<div class="tag-option" data-tag="{_esc(t)}" '
+            f'onmousedown="pickTag(this)">{_esc(t)}</div>'
+            for t in all_tags
+        )
+        tag_filter = (
+            '<div class="tag-filter">'
+            '<input id="tag-filter" type="text" autocomplete="off" '
+            'placeholder="搜索 tag..." '
+            'oninput="onTagInput()" onfocus="showTagOptions()" '
+            'onblur="setTimeout(hideTagOptions, 150)">'
+            '<div class="tag-options" id="tag-options">'
+            f'{options}<div class="tag-option empty">无匹配 tag</div>'
+            "</div></div>"
+        )
+
     return (
         '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         "<title>SymTest Report</title>\n"
@@ -481,6 +569,7 @@ def generate_html_report(results: dict) -> str:
         '<button onclick="setFilter(\'all\')">全部</button>'
         '<button onclick="setFilter(\'failed\')">仅失败</button>'
         '<button onclick="setFilter(\'passed\')">仅通过</button>'
+        f"{tag_filter}"
         "<button onclick=\"expandAll(true)\">全部展开</button>"
         "<button onclick=\"expandAll(false)\">全部收起</button>"
         "</div>\n"
