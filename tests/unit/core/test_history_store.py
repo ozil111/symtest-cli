@@ -141,6 +141,20 @@ class TestCheckRegression:
         # 15.0 == 10.0 * 1.5, NOT strictly greater
         assert check_regression(history, "a", 15.0) is None
 
+    def test_small_duration_suppressed(self):
+        history = {"version": 1, "cases": {
+            "a": {"avg_duration": 0.01, "last_duration": 0.01, "run_count": 5}
+        }}
+        # 0.02 > 0.01 * 1.5，但绝对耗时低于下限
+        assert check_regression(history, "a", 0.02) is None
+
+    def test_small_cpu_time_suppressed(self):
+        history = {"version": 1, "cases": {
+            "a": {"avg_cpu_time": 0.01, "cpu_run_count": 5,
+                  "avg_duration": 10.0, "run_count": 5}
+        }}
+        assert check_regression(history, "a", 10.0, cpu_time=0.02) is None
+
 
 class TestUpdateCaseMemory:
     def test_first_measurement(self):

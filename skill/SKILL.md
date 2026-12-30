@@ -332,7 +332,8 @@ The startup interval applies only while tasks are active and their summed estima
 With memory-aware thread history, cases without a declared memory demand or a
 learned platform peak first warm up memory only. Typically run 2 starts timing
 history and run 3 uses it for scheduling. Regression warnings need 3 prior passed
-timing samples (earliest run 5). Explicit memory demands skip memory warm-up;
+timing samples (earliest run 5) and a measured wall/CPU duration of at least 1
+second; smaller values (e.g. 0.01s) are filtered out as noise. Explicit memory demands skip memory warm-up;
 failed peak collection keeps a case warming up. Windows Job execution adds
 optional `cpu_time` / `cpu_time_source` to result JSON and independent CPU
 averages/counts to history. CPU is summed over all measured attempts/steps;

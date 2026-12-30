@@ -13,6 +13,8 @@ from typing import Dict, Optional
 
 SYMTEST_FILENAME = "history.json"
 REGRESSION_MIN_SAMPLES = 3
+#: 绝对耗时低于该值（秒）的回归不告警：秒级以下的波动没有参考价值
+REGRESSION_MIN_TIME = 1.0
 
 
 def _empty_history() -> dict:
@@ -143,6 +145,10 @@ def check_regression(
     """
     cases = history.get("cases", {})
     if name not in cases:
+        return None
+    # 本次被测耗时低于下限（如 0.01s 级）时过滤掉，避免绝对时间过小的噪声告警
+    measured = cpu_time if cpu_time is not None else duration
+    if measured < REGRESSION_MIN_TIME:
         return None
     if cpu_time is not None:
         if cases[name].get("cpu_run_count", 0) < REGRESSION_MIN_SAMPLES:
