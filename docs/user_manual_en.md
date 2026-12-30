@@ -1973,7 +1973,7 @@ symtest can generate a **self-contained, collapsible HTML report**: a single fil
 |---|---|---|
 | Top summary | Total / Passed / Failed / XFailed / XPassed / pass-rate bar / total duration | Always visible |
 | Failed navigation | List of failed cases, click anchors to jump directly | Only when failures exist |
-| Toolbar | All / Failed only / Passed only filters, tag dropdown filter (combinable with status filter), expand all / collapse all buttons | — |
+| Toolbar | All / Failed only / Passed only filters, searchable tag dropdown filter (with fuzzy matching, combinable with status filter), expand all / collapse all buttons | — |
 | Case list | Each row = status + name + **description** + tags + duration | All collapsed |
 | Case details | command, expected criteria, step_results, error statistics (with file-pair labels), failure details | Expanded on click |
 | Command output | Command Output / Comparator Output / Error Trace | Nested collapsible |
