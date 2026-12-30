@@ -21,6 +21,7 @@
 - [Resource-Aware Scheduling](#resource-aware-scheduling)
 - [History & Regression Detection](#history--regression-detection)
 - [JUnit XML Report](#junit-xml-report)
+- [HTML Report](#html-report)
 - [Logging Configuration](#logging-configuration)
 - [File Comparison](#file-comparison)
 - [Extension Development](#extension-development)
@@ -1963,6 +1964,41 @@ write_junit_xml(runner.results, "report.xml", suite_name="my_suite")
 ```
 
 Status mapping: `passed` → pass; `failed` → failure (assertion failure) or error (execution error); `timeout` → error; `xfailed` → **skipped** (expected failure, no build impact); `xpassed` → **failure** (unexpected pass, treated as build failure). Each testcase element includes command output and failure reason.
+
+## HTML Report
+
+symtest can generate a **self-contained, collapsible HTML report**: a single file with inline styles and scripts, zero external dependencies, openable offline by double-click. Information is organized in three density layers so the default view is scannable and details expand on demand:
+
+| Layer | Content | Default State |
+|---|---|---|
+| Top summary | Total / Passed / Failed / XFailed / XPassed / pass-rate bar / total duration | Always visible |
+| Failed navigation | List of failed cases, click anchors to jump directly | Only when failures exist |
+| Toolbar | All / Failed only / Passed only filters, tag dropdown filter (combinable with status filter), expand all / collapse all buttons | — |
+| Case list | Each row = status + name + **description** + tags + duration | All collapsed |
+| Case details | command, expected criteria, step_results, error statistics (with file-pair labels), failure details | Expanded on click |
+| Command output | Command Output / Comparator Output / Error Trace | Nested collapsible |
+
+### CLI Usage
+
+```bash
+# Print HTML to stdout (redirectable to a file)
+symtest run test_cases.json --output-format html > report.html
+
+# Supplementary file output: console report unaffected, coexistable with --junit-xml
+symtest run test_cases.json --html-report report.html
+symtest run test_cases.json --html-report report.html --junit-xml report.xml
+```
+
+Relative paths are resolved against the `--workspace` directory (or the current directory if unspecified).
+
+### Data Interpretation Rules
+
+Strictly consistent with the text report:
+
+- `description` / `tags` / `expected` display comes from results details;
+- `channels` renders only from the structured `channels` list (data-lane comparators), with `error_stats` as flat fallback;
+- Passing-case error statistics are shown only when `--error-analysis-all` is enabled; each statistics block is labeled with its file pair (`baseline: X vs actual: Y`), so multiple parallel `compare_files` assertions are distinguishable;
+- All user data is HTML-escaped; long outputs are collapsed and height-limited automatically.
 
 ## Logging Configuration
 

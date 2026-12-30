@@ -1921,7 +1921,7 @@ symtest 可生成**自包含的可折叠 HTML 报告**：单文件、内联样�
 |---|---|---|
 | 顶部摘要 | Total / Passed / Failed / XFailed / XPassed / 通过率进度条 / 总时长 | 永远可见 |
 | 失败导航 | 失败用例列表，点击锚点直达 | 仅存在失败时出现 |
-| 工具栏 | 全部 / 仅失败 / 仅通过过滤，全部展开 / 收起按钮 | — |
+| 工具栏 | 全部 / 仅失败 / 仅通过过滤，tag 下拉过滤（可与状态过滤叠加），全部展开 / 收起按钮 | — |
 | 用例一览 | 每行 = 状态 + 名称 + **description** + tags + 耗时 | 全部收起 |
 | 用例详情 | command、expected 验收标准、step_results、误差统计（带文件对标签）、失败详情 | 点击展开 |
 | 命令输出 | Command Output / Comparator Output / Error Trace | 再嵌套折叠 |

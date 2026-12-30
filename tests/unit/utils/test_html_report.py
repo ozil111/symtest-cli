@@ -83,6 +83,24 @@ def test_toolbar_and_inline_js_present():
     assert "<script>" in html
 
 
+def test_tag_filter_control_and_case_data_tags():
+    detail_a = _passed_detail(name="a", tags=["hyper", "fast"])
+    detail_b = _passed_detail(name="b", tags=["slow"])
+    html = generate_html_report(_base_results(
+        total=2, passed=2, details=[detail_a, detail_b]))
+    assert 'id="tag-filter"' in html
+    assert "setTagFilter(" in html
+    assert '<option value="hyper">hyper</option>' in html
+    assert '<option value="slow">slow</option>' in html
+    # 每个用例携带标签列表，供 JS 精确匹配
+    assert "data-tags=" in html
+    assert "&quot;hyper&quot;" in html
+    # 无标签时不渲染下拉框
+    no_tags = generate_html_report(_base_results(
+        details=[_passed_detail(tags=[])]))
+    assert 'id="tag-filter"' not in no_tags
+
+
 # ── 转义 ──
 
 
