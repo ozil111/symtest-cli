@@ -94,9 +94,13 @@ class TestJSONRunnerHistory:
             history_dir=hist_dir,
             regression_threshold=1.5,
         )
-        runner.run_tests()
+        # Use a >=1s duration so the sub-second noise filter does not apply.
+        runner.results["details"] = [
+            {"name": "slow_case", "status": "passed", "duration": 10.0}
+        ]
+        runner._update_history()
         output = caplog.text
-        assert "regressed" in output.lower() or "WARNING" in output
+        assert "regressed" in output.lower()
 
 
 class TestYAMLRunnerHistory:
